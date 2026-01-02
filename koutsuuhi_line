@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交通費精算ツール</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "Segoe UI","Hiragino Kaku Gothic ProN",sans-serif;
+  background: #eaf1f8;
+}
+.card {
+  max-width: 420px;
+  margin: 16px auto;
+  background: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 12px 32px rgba(0,40,80,.12);
+}
+h1 {
+  font-size: 18px;
+  text-align: center;
+  color: #0b3c5d;
+}
+label {
+  font-size: 14px;
+  color: #355c7d;
+  margin-top: 14px;
+  display: block;
+}
+select,input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid #c5d6e6;
+}
+button {
+  margin-top: 18px;
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff;
+  background: linear-gradient(135deg,#0b61a4,#1e90ff);
+  border: none;
+  border-radius: 14px;
+}
+.line-btn {
+  background: #06c755;
+}
+.result {
+  margin-top: 20px;
+  background: #f1f7fd;
+  border-radius: 14px;
+  padding: 16px;
+  display: none;
+}
+.result p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h1>🚗 交通費精算ツール</h1>
+
+<label>車両タイプ</label>
+<select id="carType" onchange="toggleCarType()">
+  <option value="engine">エンジン車</option>
+  <option value="ev">EV車</option>
+</select>
+
+<label>走行距離（km）</label>
+<input type="number" id="distance" step="0.1">
+
+<div id="engineFields">
+  <label>燃費（km/L）</label>
+  <input type="number" id="fuelEfficiency" step="0.1">
+  <label>ガソリン単価（円/L）</label>
+  <input type="number" id="fuelPrice">
+</div>
+
+<div id="evFields" style="display:none;">
+  <label>消費電力量（kWh）</label>
+  <input type="number" id="electricPower" step="0.1">
+  <label>電気単価（円/kWh）</label>
+  <input type="number" id="electricPrice" step="0.1">
+</div>
+
+<label>高速代（円）</label>
+<input type="number" id="highway" value="0">
+
+<label>割り勘人数（人）</label>
+<input type="number" id="people" value="1" min="1">
+
+<button onclick="calculate()">計算する</button>
+
+<div class="result" id="result">
+  <p id="energyResult"></p>
+  <p>消耗品費：<span id="wearCost"></span> 円</p>
+  <p>高速代：<span id="highwayCost"></span> 円</p>
+  <p><strong>合計：<span id="totalCost"></span> 円</strong></p>
+  <p><strong>1人あたり：<span id="perPerson"></span> 円</strong></p>
+
+  <button class="line-btn" onclick="sendToLine()">📤 LINEに送信</button>
+</div>
+</div>
+
+<script>
+let lineMessage = "";
+
+function toggleCarType() {
+  const type = carType.value;
+  engineFields.style.display = type === "engine" ? "block" : "none";
+  evFields.style.display = type === "ev" ? "block" : "none";
+}
+
+function calculate() {
+  const type = carType.value;
+  const d = Number(distance.value);
+  const h = Number(highway.value);
+  const p = Number(people.value);
+
+  let energyText = "";
+  let energyCost = 0;
+
+  if (type === "engine") {
+    const fe = Number(fuelEfficiency.value);
+    const fp = Number(fuelPrice.value);
+    energyCost = d / fe * fp;
+    energyText = `🚗 ガソリン代：${Math.round(energyCost)}円`;
+  } else {
+    const ep = Number(electricPower.value);
+    const epr = Number(electricPrice.value);
+    const eff = d / ep;
+    energyCost = ep * epr;
+    energyText = `⚡ 電費：${eff.toFixed(2)}km/kWh\n⚡ 電気代：${Math.round(energyCost)}円`;
+  }
+
+<-- 消耗品費1km/円 -->
+  const wear = d * 15;
+  const total = energyCost + wear + h;
+  const per = total / p;
+
+  energyResult.textContent = energyText;
+  wearCost.textContent = Math.round(wear);
+  highwayCost.textContent = Math.round(h);
+  totalCost.textContent = Math.round(total);
+  perPerson.textContent = Math.round(per);
+
+  lineMessage =
+`【交通費精算】
+${energyText}
+消耗品費：${Math.round(wear)}円
+高速代：${h}円
+合計：${Math.round(total)}円
+1人あたり：${Math.round(per)}円`;
+
+  result.style.display = "block";
+}
+
+function sendToLine() {
+  const url = "https://line.me/R/msg/text/?text=" + encodeURIComponent(lineMessage);
+  window.open(url, "_blank");
+}
+</script>
+
+</body>
+</html>
